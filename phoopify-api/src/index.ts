@@ -10,6 +10,10 @@ import { clerkWebhookHandler } from "./webhooks/clerk"
 import { getEnv } from "./lib/env"
 import keepAliveCron from "./lib/cron"
 
+import productRouter from "./routes/productRouter"
+import meRouter from "./routes/meRouter"
+import streamRouter from "./routes/streamRoute"
+
 const env = getEnv()
 const app = express()
 const rawJson = express.raw({type:"application/json", limit:"1mb"})
@@ -25,6 +29,10 @@ app.use(clerkMiddleware())
 app.get("/health",(_req,res)=>{
     res.json({ok:true})
 })
+
+app.use("/api/me", meRouter)
+app.use("/api/products", productRouter)
+app.use("/api/stream",streamRouter)
 
 const publicDir = path.join(process.cwd(),"public")
 if(fs.existsSync(publicDir)){
