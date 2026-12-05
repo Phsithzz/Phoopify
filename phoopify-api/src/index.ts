@@ -17,6 +17,7 @@ import streamRouter from "./routes/streamRoute";
 import checkoutRouter from "./routes/checkoutRouter";
 import { polarWebhookHandler } from "./webhooks/polar";
 import { sentryClerkUserMiddleware } from "./middleware/sentryClerkUser";
+import adminRouter from "./routes/adminRouter";
 
 const env = getEnv();
 const app = express();
@@ -42,6 +43,7 @@ app.use("/api/me", meRouter);
 app.use("/api/products", productRouter);
 app.use("/api/stream", streamRouter);
 app.use("/api/checkout", checkoutRouter);
+app.use("/api/admin", adminRouter)
 
 const publicDir = path.join(process.cwd(), "public");
 if (fs.existsSync(publicDir)) {
