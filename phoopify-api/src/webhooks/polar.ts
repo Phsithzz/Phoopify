@@ -10,6 +10,38 @@ function headerString(headers: Request["headers"], name: string) {
   return Array.isArray(value) ? value[0] : value;
 }
 
+type SignatureHeaders = {
+  "webhook-id": string;
+  "webhook-timestamp": string;
+  "webhook-signature": string;
+};
+
+/**
+ * Polar signs with one of two keys, depending on how old the endpoint's secret is:
+ * - current secrets ("whsec_<base64>"): the bytes the base64 part decodes to (Standard Webhooks)
+ * - older secrets: the UTF-8 bytes of the whole secret string
+ * Accept either one, as @polar-sh/sdk does.
+ */
+function verifyPolarSignature(secret: string, raw: Buffer, headers: SignatureHeaders) {
+  const verifiers = [new Webhook(Buffer.from(secret, "utf8").toString("base64"))];
+  try {
+    verifiers.push(new Webhook(secret));
+  } catch {
+    // Not base64 after the "whsec_" prefix, so only the UTF-8 key can apply.
+  }
+
+  let lastError: unknown;
+  for (const wh of verifiers) {
+    try {
+      wh.verify(raw, headers);
+      return;
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError;
+}
+
 function checkoutSessionIdFromMetadata(order: Record<string, unknown>) {
   const metadata = order.metadata;
   if (!metadata || typeof metadata !== "object") return undefined;
@@ -89,7 +121,6 @@ export async function polarWebhookHandler(req: Request, res: Response) {
     }
 
     const raw = req.body instanceof Buffer ? req.body : Buffer.from(String(req.body));
-    const wh = new Webhook(Buffer.from(env.POLAR_WEBHOOK_SECRET, "utf8").toString("base64"));
 
     const id = headerString(req.headers, "webhook-id");
     const ts = headerString(req.headers, "webhook-timestamp");
@@ -100,7 +131,11 @@ export async function polarWebhookHandler(req: Request, res: Response) {
       return;
     }
 
-    wh.verify(raw, { "webhook-id": id, "webhook-timestamp": ts, "webhook-signature": sig });
+    verifyPolarSignature(env.POLAR_WEBHOOK_SECRET, raw, {
+      "webhook-id": id,
+      "webhook-timestamp": ts,
+      "webhook-signature": sig,
+    });
 
     const event = JSON.parse(raw.toString("utf8")) as {
       type: string;
