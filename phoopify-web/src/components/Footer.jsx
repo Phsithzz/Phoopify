@@ -9,7 +9,7 @@ export default function Footer() {
           <div>
             <div className="flex items-center gap-2 font-semibold text-base-content">
               <TruckIcon className="size-8 text-primary" aria-hidden />
-              Northwind Supply
+              Phoopify Supply
             </div>
             <p className="mt-3 text-sm leading-relaxed text-base-content/65">
               Curated hardware and workspace tools. Paid orders include priority support; chat with
@@ -65,7 +65,7 @@ export default function Footer() {
 
         <div className="mt-10 space-y-4 border-t border-base-300 pt-6">
           <p className="text-center text-xs text-base-content/50">
-            © {new Date().getFullYear()} Northwind Supply · All prices in THB
+            © {new Date().getFullYear()} Phoopify Supply · All prices in THB
           </p>
         </div>
       </div>
