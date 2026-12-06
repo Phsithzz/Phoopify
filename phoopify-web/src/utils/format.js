@@ -1,8 +1,12 @@
-export function formatPrice(cents, currency) {
-  return new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency: (currency ?? "usd").toUpperCase(),
-  }).format(cents / 100);
+// The store charges in Thai baht only (see checkoutController on the API),
+// so every price is shown as THB. Amounts are stored in satang (1/100 baht).
+const priceFormatter = new Intl.NumberFormat("th-TH", {
+  style: "currency",
+  currency: "THB",
+});
+
+export function formatPrice(satang) {
+  return priceFormatter.format(satang / 100);
 }
 
 export function formatOrderWhen(iso, opts = {}) {

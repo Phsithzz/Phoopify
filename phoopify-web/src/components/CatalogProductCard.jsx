@@ -37,7 +37,7 @@ export function CatalogProductCard({ product }) {
         </p>
         <div className="card-actions mt-auto items-center justify-between border-t border-base-200 pt-4">
           <span className="text-lg font-bold tabular-nums text-base-content">
-            {formatPrice(product.priceCents, product.currency)}
+            {formatPrice(product.priceCents)}
           </span>
           <button
             type="button"

@@ -27,7 +27,7 @@ export const products = pgTable("products", {
   category: text("category").notNull().default("General"),
   description: text("description").notNull().default(""),
   priceCents: integer("price_cents").notNull(),
-  currency: text("currency").notNull().default("usd"),
+  currency: text("currency").notNull().default("thb"),
   imageUrl: text("image_url"),
   imageKitFileId: text("image_kit_file_id"),
   active: boolean("active").notNull().default(true),

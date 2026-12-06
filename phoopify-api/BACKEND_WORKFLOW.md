@@ -437,7 +437,7 @@ flowchart LR
 1. **`requireAdmin` (adminController.ts):** ถ้า user ยังไม่ sync (`getLocalUser` ได้ `undefined`) โค้ด `user.role` จะพัง ทำให้ได้ 500 แทน 503
 2. **`createVideoInvite`:** ถ้าไม่เจอ `owner` (เช่น user ถูกลบ) `owner.clerkUserId` จะพังเหมือนกัน
 3. **ขั้นต่ำของยอดเงิน:** โค้ดเช็ค `totalCents < 10` แต่ข้อความ error บอกว่า "ต้องอย่างน้อย 20 บาท" ซึ่งไม่ตรงกัน
-4. **สกุลเงิน:** `products.currency` มีค่าเริ่มต้น `usd` แต่ checkout บังคับเป็น `thb` เสมอ
+4. **สกุลเงิน:** (แก้แล้ว) ร้านใช้ `thb` อย่างเดียว ค่าเริ่มต้นของ `products.currency` และ seed เป็น `thb` และหน้าเว็บแสดงราคาเป็นบาทเสมอ แต่ checkout ยังไม่ได้อ่านค่า `products.currency`
 5. **webhook Polar ที่ไม่มี `checkout_session_id`:** จะตอบ 200 แต่ไม่สร้าง order และไม่มี log
 6. **`checkout_sessions` ที่ไม่ได้จ่าย:** ค้างอยู่ใน DB ตลอด ยังไม่มีงานลบทิ้ง
 
