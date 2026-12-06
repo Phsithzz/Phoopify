@@ -1,19 +1,16 @@
-import './App.css'
-import { Show, SignInButton, SignUpButton, UserButton } from '@clerk/react'
+import { useAuth } from '@clerk/react'
+import React from 'react'
+import PageLoader from './components/PageLoader'
+import Layout from './components/Layout'
 
 const App = () => {
+  const {isLoaded} = useAuth()
+
+  if(!isLoaded) return <PageLoader/>
   return (
-   <>
-    <header>
-        <Show when="signed-out">
-          <SignInButton mode='modal'/>
-          <SignUpButton mode='modal'/>
-        </Show>
-        <Show when="signed-in">
-          <UserButton />
-        </Show>
-      </header>
-   </>
+   <Layout>
+    
+   </Layout>
   )
 }
 
