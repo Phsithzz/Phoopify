@@ -20,6 +20,8 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router": "^8.5.3",
+    "stream-chat": "^9.41.0",
+    "stream-chat-react": "^13.14.6",
     "tailwindcss": "^4.3.5",
     "zustand": "^5.1.0"
   },
