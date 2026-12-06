@@ -227,10 +227,10 @@ controller ส่วนใหญ่ใช้รูปแบบนี้
 |---|---|---|---|
 | GET | `/api/me` | ข้อมูล user ใน DB (รวม role) | `meRouter.ts` |
 | POST | `/api/checkout` | สร้างหน้าจ่ายเงิน Polar | `checkoutController.createCheckout` |
-| GET | `/api/order` | order ของตัวเอง (staff เห็นทั้งหมด) + รูปตัวอย่างสินค้า | `orderController.listOrders` |
-| GET | `/api/order/:id` | รายละเอียด order + items | `orderController.getOrder` |
-| POST | `/api/order/:id/stream-channel` | เปิดห้องแชทซัพพอร์ตของ order (order ต้อง paid) | `orderController.createStreamChannel` |
-| POST | `/api/order/:id/video-invite` | staff ส่งลิงก์ video call เข้าห้องแชท | `orderController.createVideoInvite` |
+| GET | `/api/orders` | order ของตัวเอง (staff เห็นทั้งหมด) + รูปตัวอย่างสินค้า | `orderController.listOrders` |
+| GET | `/api/orders/:id` | รายละเอียด order + items | `orderController.getOrder` |
+| POST | `/api/orders/:id/stream-channel` | เปิดห้องแชทซัพพอร์ตของ order (order ต้อง paid) | `orderController.createStreamChannel` |
+| POST | `/api/orders/:id/video-invite` | staff ส่งลิงก์ video call เข้าห้องแชท | `orderController.createVideoInvite` |
 | POST | `/api/stream/token` | ออก token ให้ frontend ต่อ Stream | `streamController.createStreamToken` |
 
 ### Admin เท่านั้น (`requireAdmin` ครอบทั้ง router)
@@ -331,13 +331,13 @@ sequenceDiagram
     C->>API: POST /api/stream/token
     API->>ST: upsertUser("clerk_<id>", ชื่อ, รูป)
     API-->>C: { token, apiKey, userId }
-    C->>API: POST /api/order/:id/stream-channel
+    C->>API: POST /api/orders/:id/stream-channel
     API->>API: เช็คเจ้าของหรือ staff + order ต้อง paid
     API->>ST: สร้าง channel "order-<orderId>" + เพิ่มตัวเองเป็นสมาชิก
     API-->>C: { channelType, channelId }
     C->>ST: ต่อแชทด้วย token (ฝั่ง frontend)
 
-    S->>API: POST /api/order/:id/video-invite
+    S->>API: POST /api/orders/:id/video-invite
     API->>API: ต้องเป็น staff + order paid
     API->>ST: upsert ลูกค้า + staff, เพิ่มทั้งคู่เข้า channel
     API->>ST: ส่งข้อความ (custom.video_invite, join_url)
