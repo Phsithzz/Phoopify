@@ -8,6 +8,10 @@ import CartPage from './pages/CartPage'
 import OrdersPage from './pages/OrdersPage'
 import CheckoutReturnPage from './pages/CheckoutReturnPage'
 import ProductDetailPage from './pages/ProductDetailPage'
+import { SentryDemoPage } from './pages/SentryDemoPage'
+import OrderChatPage from './pages/OrderChatPage'
+import OrderSummaryPage from './pages/OrderSummaryPage'
+import OrderDetailPage from './pages/OrderDetailPage'
 
 const App = () => {
   const {isLoaded, isSignedIn} = useAuth()
@@ -21,7 +25,13 @@ const App = () => {
     <Route path='/product/:slug' element={<ProductDetailPage/>}/>
 
     <Route path='/orders' element={isSignedIn ? <OrdersPage/> : <Navigate to={"/"} replace/>}/>
-    <Route path = "checkout/return" element={<CheckoutReturnPage/>}/>
+    <Route path = "/checkout/return" element={<CheckoutReturnPage/>}/>
+    <Route path='/demo-sentry'element={<SentryDemoPage/>}/>
+
+    <Route path='/orders/:id' element={<OrderDetailPage />}>
+    <Route index element={<OrderSummaryPage/>} />
+    <Route path='chat' element= {<OrderChatPage/>} />
+    </Route>
     </Routes>
    </Layout>
   )
