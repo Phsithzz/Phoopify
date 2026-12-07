@@ -7,6 +7,7 @@ import { orderItems, orders, products, users } from "../db/schema";
 import { asc, desc, eq, inArray } from "drizzle-orm";
 import { getStreamChatServer, streamChatDisplayName, streamUserId } from "../lib/stream";
 import { getEnv } from "../lib/env";
+import { isUuid } from "../lib/ids";
 
 const env = getEnv();
 
@@ -86,10 +87,15 @@ export async function getOrder(req: Request, res: Response, next: NextFunction) 
       return;
     }
 
+    if (!isUuid(req.params.id)) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+
     const [order] = await db
       .select()
       .from(orders)
-      .where(eq(orders.id, req.params.id as string))
+      .where(eq(orders.id, req.params.id))
       .limit(1);
 
     if (!order) {
@@ -136,10 +142,15 @@ export async function createStreamChannel(req: Request, res: Response, next: Nex
       return;
     }
 
+    if (!isUuid(req.params.id)) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+
     const [order] = await db
       .select()
       .from(orders)
-      .where(eq(orders.id, req.params.id as string))
+      .where(eq(orders.id, req.params.id))
       .limit(1);
 
     if (!order) {
@@ -202,10 +213,15 @@ export async function createVideoInvite(req: Request, res: Response, next: NextF
       return;
     }
 
+    if (!isUuid(req.params.id)) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+
     const [order] = await db
       .select()
       .from(orders)
-      .where(eq(orders.id, req.params.id as string))
+      .where(eq(orders.id, req.params.id))
       .limit(1);
 
     if (!order || order.status !== "paid") {

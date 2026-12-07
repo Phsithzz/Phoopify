@@ -10,6 +10,9 @@ import { polarCreateCheckout } from "../lib/polar";
 
 const env = getEnv();
 
+// Prices are stored in satang (1/100 baht); Polar rejects THB checkouts under ฿20.
+const MIN_CHECKOUT_SATANG = 2000;
+
 const cartSchema = z.object({
   items: z
     .array(
@@ -75,9 +78,9 @@ export async function createCheckout(req: Request, res: Response, next: NextFunc
       });
     }
 
-    if (totalCents < 10) {
+    if (totalCents < MIN_CHECKOUT_SATANG) {
       res.status(400).json({
-        error: "Total below Polar minimum (e.g. THB requires at least 20 bath)",
+        error: "Order total must be at least ฿20, Polar's minimum for THB",
       });
       return;
     }
