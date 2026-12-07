@@ -80,7 +80,7 @@ app.use(
 
 app.listen(env.PORT, () => {
   console.log("listening on port: ", env.PORT);
-  if (env.NODE_ENV === "production") {
+  if (env.NODE_ENV === "production" && env.KEEP_ALIVE === "true") {
     keepAliveCron.start();
   }
 });

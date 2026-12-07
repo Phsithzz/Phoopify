@@ -11,6 +11,9 @@ const envSchema = z.object({
   CLERK_WEBHOOK_SECRET: z.string().optional(),
 
   FRONTEND_URL: z.string().url(),
+  // "true" pings /health every 14 minutes so a free host never sleeps. Off by default:
+  // on Render it would use almost all of the workspace's 750 free instance hours.
+  KEEP_ALIVE: z.enum(["true", "false"]).default("false"),
 
   POLAR_ACCESS_TOKEN: z.string().optional(),
   POLAR_WEBHOOK_SECRET: z.string().optional(),

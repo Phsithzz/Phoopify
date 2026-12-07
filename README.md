@@ -89,8 +89,10 @@ docker build --build-arg VITE_CLERK_PUBLISHABLE_KEY=pk_live_... -t phoopify .
 docker run -p 3001:3001 --env-file phoopify-api/.env phoopify
 ```
 
-The image serves the API and the built web app on the same origin. In production a cron job
-calls `/health` every 14 minutes so a free-tier host does not put the app to sleep.
+The image serves the API and the built web app on the same origin. A keep-alive cron job that
+calls `/health` every 14 minutes is off by default; set `KEEP_ALIVE=true` (production only) to
+stop a free-tier host from putting the app to sleep. On Render it uses about 744 of the
+workspace's 750 free instance hours a month, so turn it on only when it is needed.
 
 ## Project layout
 
