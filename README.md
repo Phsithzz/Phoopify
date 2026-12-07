@@ -4,7 +4,7 @@ An online store with real payments, built as one deployable app: a React storefr
 Express API in TypeScript on PostgreSQL. Customers sign in, check out with Polar in Thai baht,
 and can chat or video-call support about a paid order. Admins manage the catalog and its images.
 
-<!-- Live demo: add the deployed URL here -->
+**Live demo:** https://phoopify.onrender.com (free Render instance: the first request after 15 idle minutes takes about a minute while it wakes up)
 
 ## Screenshots
 
@@ -85,7 +85,7 @@ The tests run against a real Postgres engine in memory (PGlite), so they never t
 ## Deploy
 
 ```bash
-docker build --build-arg VITE_CLERK_PUBLISHABLE_KEY=pk_live_... -t phoopify .
+docker build --build-arg VITE_CLERK_PUBLISHABLE_KEY=pk_live_... --build-arg VITE_SENTRY_DSN=https://... -t phoopify .
 docker run -p 3001:3001 --env-file phoopify-api/.env phoopify
 ```
 
@@ -102,4 +102,5 @@ phoopify-web/   React app: pages, per-page hooks, components, cart store
 Dockerfile      Builds both and runs them as one container
 ```
 
-`phoopify-api/BACKEND_WORKFLOW.md` explains the backend step by step (in Thai).
+`phoopify-api/BACKEND_WORKFLOW.md` and `phoopify-web/FRONTEND_WORKFLOW.md` explain the code step by step,
+and `docs/DEPLOYMENT.md` explains how the live app is deployed (all in Thai).

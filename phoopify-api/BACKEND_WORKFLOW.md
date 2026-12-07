@@ -67,7 +67,7 @@ phoopify-api/src
 
 ```mermaid
 flowchart TD
-    A["npm run dev / start"] --> B["--import ./src/instrument.ts<br/>โหลด .env + Sentry.init()"]
+    A["npm run dev / start / Docker"] --> B["โหลด instrument ก่อน<br/>.env + Sentry.init()"]
     B --> C["index.ts: getEnv()<br/>ตรวจ env ด้วย zod"]
     C -->|ผิด| X["throw: Invalid environment variables<br/>server ไม่ขึ้น"]
     C -->|ผ่าน| D["ลงทะเบียน webhook routes<br/>(ใช้ raw body)"]
@@ -78,16 +78,16 @@ flowchart TD
     G -->|ไม่มี (dev)| I
     H --> I["Sentry error handler + error handler กลาง (500)"]
     I --> J["app.listen(PORT)"]
-    J -->|NODE_ENV=production| K["เริ่ม cron ยิง /health ทุก 14 นาที"]
+    J -->|NODE_ENV=production และ KEEP_ALIVE=true| K["เริ่ม cron ยิง /health ทุก 14 นาที"]
 ```
 
 สิ่งที่ควรรู้
 
-1. **`instrument.ts` ต้องโหลดก่อน** Sentry ถึงจะดักทุก request ได้ จึงใส่ไว้ใน `--import` ของ script `dev` และ `start` ใน `package.json`
+1. **`instrument.ts` ต้องโหลดก่อน** Sentry ถึงจะดักทุก request ได้ `index.ts` ไม่ได้ import ไฟล์นี้เอง จึงต้องสั่งโหลดจากคำสั่งรัน: `dev` ใช้ `--import ./src/instrument.ts` ส่วน `start` และ `CMD` ใน Dockerfile ใช้ `--require ./dist/instrument.js` (ก่อน 7 ธ.ค. 2569 Dockerfile รัน `node dist/index.js` เฉยๆ ทำให้ API บน Render ไม่ส่งอะไรเข้า Sentry เลย)
 2. **`lib/env.ts`** ใช้ zod ตรวจ env ทุกตัวตอนเริ่ม ถ้าขาดตัวที่บังคับ (เช่น `FRONTEND_URL`, `POLAR_CHECKOUT_PRODUCT_ID`) server จะไม่ขึ้นเลย
 3. **ลำดับ middleware มีผล:** ต้องลงทะเบียน webhook **ก่อน** `express.json()` เพราะการตรวจลายเซ็น webhook ต้องใช้ body ดิบ (`express.raw`) ถ้าให้ `express.json()` parse ก่อน ลายเซ็นจะไม่ตรง
 4. **`clerkMiddleware()`** อ่าน session token ที่ frontend ส่งมา แล้วให้ทุก controller เรียก `getAuth(req)` เพื่อดู `userId` ได้
-5. **Cron (`lib/cron.ts`)** ยิง `GET {FRONTEND_URL}/health` ทุก 14 นาที เพื่อไม่ให้ host ฟรี (เช่น Render) ปิด server ตอนไม่มีคนใช้
+5. **Cron (`lib/cron.ts`)** ยิง `GET {FRONTEND_URL}/health` ทุก 14 นาที เพื่อไม่ให้ host ฟรี (เช่น Render) ปิด server ตอนไม่มีคนใช้ ปิดไว้เป็นค่าเริ่มต้น จะทำงานเมื่อ `NODE_ENV=production` และ `KEEP_ALIVE=true` เท่านั้น เพราะถ้าเปิดตลอดจะกินชั่วโมงฟรีของ Render เกือบหมด (ประมาณ 744 จาก 750 ชั่วโมงต่อเดือน)
 
 ---
 
@@ -400,9 +400,9 @@ Sentry จะรู้ว่า error มาจาก user คนไหน เ�
 
 ```mermaid
 flowchart LR
-    S1["Stage 1<br/>build phoopify-web<br/>(VITE_API_URL ว่าง)"] --> S3
+    S1["Stage 1<br/>build phoopify-web<br/>(VITE_API_URL ว่าง, รับ Clerk key + Sentry DSN เป็น build arg)"] --> S3
     S2["Stage 2<br/>tsc build phoopify-api"] --> S3
-    S3["Stage 3 runtime<br/>dist/ + public/ (React)<br/>node dist/index.js"]
+    S3["Stage 3 runtime<br/>dist/ + public/ (React)<br/>node --require ./dist/instrument.js dist/index.js"]
 ```
 
 ตอน deploy ทั้งสองส่วนรวมเป็นแอปเดียว (monolith) Express เสิร์ฟทั้ง `/api/*` และไฟล์ React จาก `public/` ส่วน URL อื่นที่ไม่ใช่ API จะได้ `index.html` เพื่อให้ React Router ทำงาน frontend จึงเรียก `/api` บนโดเมนเดียวกัน และไม่ติดปัญหา CORS
@@ -417,6 +417,7 @@ flowchart LR
 | `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | ✅ | ตรวจ login |
 | `CLERK_WEBHOOK_SECRET` | – | ตรวจลายเซ็น Clerk webhook (ถ้าไม่มี webhook จะตอบ 503) |
 | `FRONTEND_URL` | ✅ | ใช้สร้าง success/return URL, ลิงก์ video call และเป้าหมายของ cron |
+| `KEEP_ALIVE` | – | `true` = เปิด cron กันหลับ (production เท่านั้น) ค่าเริ่มต้น `false` |
 | `POLAR_ACCESS_TOKEN` | – | สร้าง checkout (ถ้าไม่มี checkout จะตอบ 503) |
 | `POLAR_WEBHOOK_SECRET` | – | ตรวจลายเซ็น Polar webhook |
 | `POLAR_CHECKOUT_PRODUCT_ID` | ✅ (UUID) | product กลางใน Polar |
@@ -426,17 +427,18 @@ flowchart LR
 | `SENTRY_DSN` | – | ถ้าไม่ใส่ จะไม่เปิด Sentry |
 | `PORT`, `NODE_ENV` | – | ค่าเริ่มต้น `3001`, `development` |
 
-> ⚠️ ใน `.env.example` ยังไม่มี `FRONTEND_URL`, `POLAR_*` และ `CLERK_WEBHOOK_SECRET` ถ้าคัดลอกไปใช้ตรงๆ server จะไม่ขึ้น เพราะ `FRONTEND_URL` และ `POLAR_CHECKOUT_PRODUCT_ID` เป็นตัวบังคับ
+> `.env.example` มีครบทุกตัวแล้ว แต่ต้องเติมค่าเอง ถ้าเว้น `FRONTEND_URL` หรือ `POLAR_CHECKOUT_PRODUCT_ID` ไว้ server จะไม่ขึ้น เพราะเป็นตัวบังคับ
+> ระวัง `SENTRY_DSN=` แบบค่าว่าง: zod ถือว่าเป็น URL ผิดรูปแบบ แล้ว server จะไม่ขึ้น ถ้าไม่ใช้ Sentry ให้ลบบรรทัดนี้ทิ้ง
 
 ---
 
 ## 14. จุดที่ควรรู้ / อาจต้องแก้ภายหลัง
 
-จุดเหล่านี้เจอระหว่างอ่านโค้ด ไม่ได้แก้อะไรในโค้ด
+จุดเหล่านี้เจอระหว่างอ่านโค้ด (ตรวจซ้ำเมื่อ 7 ธ.ค. 2569)
 
-1. **`requireAdmin` (adminController.ts):** ถ้า user ยังไม่ sync (`getLocalUser` ได้ `undefined`) โค้ด `user.role` จะพัง ทำให้ได้ 500 แทน 503
+1. ~~**`requireAdmin` (adminController.ts):** ถ้า user ยังไม่ sync โค้ด `user.role` จะพัง~~ (แก้แล้ว: เช็ค `!user` ก่อน และมีเทสต์คุมไว้)
 2. **`createVideoInvite`:** ถ้าไม่เจอ `owner` (เช่น user ถูกลบ) `owner.clerkUserId` จะพังเหมือนกัน
-3. **ขั้นต่ำของยอดเงิน:** โค้ดเช็ค `totalCents < 10` แต่ข้อความ error บอกว่า "ต้องอย่างน้อย 20 บาท" ซึ่งไม่ตรงกัน
+3. ~~**ขั้นต่ำของยอดเงิน:** โค้ดกับข้อความ error ไม่ตรงกัน~~ (แก้แล้ว: ใช้ `MIN_CHECKOUT_SATANG = 2000` คือ ฿20 ตามขั้นต่ำของ Polar และมีเทสต์คุมไว้)
 4. **สกุลเงิน:** (แก้แล้ว) ร้านใช้ `thb` อย่างเดียว ค่าเริ่มต้นของ `products.currency` และ seed เป็น `thb` และหน้าเว็บแสดงราคาเป็นบาทเสมอ แต่ checkout ยังไม่ได้อ่านค่า `products.currency`
 5. **webhook Polar ที่ไม่มี `checkout_session_id`:** จะตอบ 200 แต่ไม่สร้าง order และไม่มี log
 6. **`checkout_sessions` ที่ไม่ได้จ่าย:** ค้างอยู่ใน DB ตลอด ยังไม่มีงานลบทิ้ง
