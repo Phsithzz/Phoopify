@@ -10,6 +10,10 @@ ENV VITE_API_URL=
 # Public Clerk key (safe to pass as build-arg; it is embedded in client JS anyway)
 ARG VITE_CLERK_PUBLISHABLE_KEY
 ENV VITE_CLERK_PUBLISHABLE_KEY=$VITE_CLERK_PUBLISHABLE_KEY
+# Public Sentry DSN for the browser. Render passes service env vars as build args;
+# without this the built app has no DSN and the front end reports nothing.
+ARG VITE_SENTRY_DSN
+ENV VITE_SENTRY_DSN=$VITE_SENTRY_DSN
 RUN npm install --no-audit --no-fund \
   && npm run build
 
@@ -36,4 +40,5 @@ COPY --from=frontend-build /app/frontend/dist ./public
 EXPOSE 3001
 USER node
 
-CMD ["node", "dist/index.js"]
+# instrument.js runs Sentry.init before the app loads; without it the API sends nothing to Sentry.
+CMD ["node", "--require", "./dist/instrument.js", "dist/index.js"]
