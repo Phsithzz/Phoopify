@@ -9,6 +9,7 @@ import { orderItems, products } from "../db/schema";
 import { count, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { deleteImageKitAsset } from "../lib/imagekit";
+import { isUuid } from "../lib/ids";
 
 const env = getEnv();
 
@@ -54,7 +55,8 @@ export async function requireAdmin(req: Request, res: Response, next: NextFuncti
     }
     const user = await getLocalUser(userId);
 
-    if (!isAdmin(user.role)) {
+    // Not synced from Clerk yet means no local role: refuse instead of crashing on user.role.
+    if (!user || !isAdmin(user.role)) {
       res.status(403).json({ error: "Admin only" });
       return;
     }
@@ -127,10 +129,15 @@ export async function updateAdminProduct(req: Request, res: Response, next: Next
       return;
     }
 
+    if (!isUuid(req.params.id)) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+
     const [row] = await db
       .update(products)
       .set(data)
-      .where(eq(products.id, req.params.id as string))
+      .where(eq(products.id, req.params.id))
       .returning();
 
     if (!row) {
@@ -146,7 +153,11 @@ export async function updateAdminProduct(req: Request, res: Response, next: Next
 
 export async function deleteAdminProduct(req: Request, res: Response, next: NextFunction) {
   try {
-    const id = req.params.id as string;
+    const id = req.params.id;
+    if (!isUuid(id)) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
     const [existing] = await db.select().from(products).where(eq(products.id, id)).limit(1);
     if (!existing) {
       res.status(404).json({ error: "Not found" });
