@@ -8,9 +8,10 @@ and can chat or video-call support about a paid order. Admins manage the catalog
 
 ## Screenshots
 
+![Product catalog](docs/screenshots/catalog.png)
+
 <!--
-Put images in docs/screenshots/ and uncomment the lines you use:
-![Home](docs/screenshots/home.png)
+More screenshots go in docs/screenshots/; uncomment the ones you add:
 ![Product](docs/screenshots/product.png)
 ![Cart and checkout](docs/screenshots/cart.png)
 ![Order support chat](docs/screenshots/order-chat.png)
