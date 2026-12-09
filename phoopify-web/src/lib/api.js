@@ -5,7 +5,9 @@ const base = typeof raw === "string" ? raw.replace(/\/+$/, "") : ""; // remove t
 
 export async function apiFetch(path, opts = {}) {
   const { getToken, method = "GET", body } = opts;
-  const headers = { "Content-Type": "application/json" };
+  // Accept: application/json makes Render hold the request while a sleeping API wakes up;
+  // a request that looks like a page load gets Render's HTML "Application loading" page instead.
+  const headers = { "Content-Type": "application/json", Accept: "application/json" };
 
   if (getToken) {
     const token = await getToken();
