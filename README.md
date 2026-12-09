@@ -4,7 +4,7 @@ An online store with real payments, built as one deployable app: a React storefr
 Express API in TypeScript on PostgreSQL. Customers sign in, check out with Polar in Thai baht,
 and can chat or video-call support about a paid order. Admins manage the catalog and its images.
 
-**Live demo:** https://phoopify.onrender.com (free Render instance: the first request after 15 idle minutes takes about a minute while it wakes up)
+**Live demo:** https://phoopify.vercel.app (the web app is on Vercel and the API on a free Render instance: after 15 idle minutes the API takes about a minute to wake up, and the page says so while it waits)
 
 ## Screenshots
 
@@ -89,8 +89,12 @@ docker build --build-arg VITE_CLERK_PUBLISHABLE_KEY=pk_live_... --build-arg VITE
 docker run -p 3001:3001 --env-file phoopify-api/.env phoopify
 ```
 
-The image serves the API and the built web app on the same origin. A keep-alive cron job that
-calls `/health` every 14 minutes is off by default; set `KEEP_ALIVE=true` (production only) to
+The live site is split: the web app is deployed to Vercel from `phoopify-web/` (`vercel.json` sends
+every path to `index.html`) with `VITE_API_URL` pointing at the API, and the API runs from this image
+on Render with `FRONTEND_URL` set to the Vercel site. CORS only allows that origin. The image still
+serves a copy of the web app on the API's own origin, so the old link keeps working.
+
+A keep-alive cron job that calls the API's `/health` every 14 minutes is off by default; set `KEEP_ALIVE=true` (production only) to
 stop a free-tier host from putting the app to sleep. On Render it uses about 744 of the
 workspace's 750 free instance hours a month, so turn it on only when it is needed.
 

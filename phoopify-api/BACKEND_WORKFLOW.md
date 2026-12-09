@@ -71,7 +71,7 @@ flowchart TD
     B --> C["index.ts: getEnv()<br/>ตรวจ env ด้วย zod"]
     C -->|ผิด| X["throw: Invalid environment variables<br/>server ไม่ขึ้น"]
     C -->|ผ่าน| D["ลงทะเบียน webhook routes<br/>(ใช้ raw body)"]
-    D --> E["express.json() → cors() → clerkMiddleware() → sentryClerkUser"]
+    D --> E["express.json() → cors(FRONTEND_URL) → clerkMiddleware() → sentryClerkUser"]
     E --> F["ผูก /health และ /api/*"]
     F --> G{"มีโฟลเดอร์ public/?"}
     G -->|มี (production/Docker)| H["เสิร์ฟไฟล์ React + fallback ไป index.html"]
@@ -87,7 +87,8 @@ flowchart TD
 2. **`lib/env.ts`** ใช้ zod ตรวจ env ทุกตัวตอนเริ่ม ถ้าขาดตัวที่บังคับ (เช่น `FRONTEND_URL`, `POLAR_CHECKOUT_PRODUCT_ID`) server จะไม่ขึ้นเลย
 3. **ลำดับ middleware มีผล:** ต้องลงทะเบียน webhook **ก่อน** `express.json()` เพราะการตรวจลายเซ็น webhook ต้องใช้ body ดิบ (`express.raw`) ถ้าให้ `express.json()` parse ก่อน ลายเซ็นจะไม่ตรง
 4. **`clerkMiddleware()`** อ่าน session token ที่ frontend ส่งมา แล้วให้ทุก controller เรียก `getAuth(req)` เพื่อดู `userId` ได้
-5. **Cron (`lib/cron.ts`)** ยิง `GET {FRONTEND_URL}/health` ทุก 14 นาที เพื่อไม่ให้ host ฟรี (เช่น Render) ปิด server ตอนไม่มีคนใช้ ปิดไว้เป็นค่าเริ่มต้น จะทำงานเมื่อ `NODE_ENV=production` และ `KEEP_ALIVE=true` เท่านั้น เพราะถ้าเปิดตลอดจะกินชั่วโมงฟรีของ Render เกือบหมด (ประมาณ 744 จาก 750 ชั่วโมงต่อเดือน)
+5. **CORS** รับเฉพาะ origin ของ `FRONTEND_URL` (หน้าเว็บบน Vercel) เดิมเป็น `cors()` ที่รับทุก origin request จากสำเนาหน้าเว็บที่ Express เสิร์ฟเองเป็น origin เดียวกัน จึงไม่ต้องใช้ CORS
+6. **Cron (`lib/cron.ts`)** ยิง `GET /health` ของ API เอง (`KEEP_ALIVE_URL` ถ้าตั้งไว้ ไม่งั้นใช้ `RENDER_EXTERNAL_URL` ที่ Render ตั้งให้) ทุก 14 นาที เพื่อไม่ให้ host ฟรี (เช่น Render) ปิด server ตอนไม่มีคนใช้ ปิดไว้เป็นค่าเริ่มต้น จะทำงานเมื่อ `NODE_ENV=production` และ `KEEP_ALIVE=true` เท่านั้น เพราะถ้าเปิดตลอดจะกินชั่วโมงฟรีของ Render เกือบหมด (ประมาณ 744 จาก 750 ชั่วโมงต่อเดือน)
 
 ---
 
@@ -187,7 +188,7 @@ sequenceDiagram
 ```mermaid
 flowchart LR
     R["Request + Bearer token จาก Clerk"] --> M1["express.json()"]
-    M1 --> M2["cors()"]
+    M1 --> M2["cors()<br/>เฉพาะ origin ของ FRONTEND_URL"]
     M2 --> M3["clerkMiddleware()<br/>ตรวจ token"]
     M3 --> M4["sentryClerkUser<br/>บอก Sentry ว่าใครเรียก"]
     M4 --> RT["Router"]
@@ -405,7 +406,9 @@ flowchart LR
     S3["Stage 3 runtime<br/>dist/ + public/ (React)<br/>node --require ./dist/instrument.js dist/index.js"]
 ```
 
-ตอน deploy ทั้งสองส่วนรวมเป็นแอปเดียว (monolith) Express เสิร์ฟทั้ง `/api/*` และไฟล์ React จาก `public/` ส่วน URL อื่นที่ไม่ใช่ API จะได้ `index.html` เพื่อให้ React Router ทำงาน frontend จึงเรียก `/api` บนโดเมนเดียวกัน และไม่ติดปัญหา CORS
+Docker image รวมทั้งสองส่วนเป็นแอปเดียว (monolith) Express เสิร์ฟทั้ง `/api/*` และไฟล์ React จาก `public/` ส่วน URL อื่นที่ไม่ใช่ API จะได้ `index.html` เพื่อให้ React Router ทำงาน
+
+ตั้งแต่ 9 ธ.ค. 2569 เว็บจริงอยู่บน Vercel (`https://phoopify.vercel.app`) และเรียก API ข้ามโดเมนผ่าน `VITE_API_URL` เพื่อให้หน้าเว็บขึ้นทันทีแม้ API บน Render จะหลับอยู่ สำเนาในภาพนี้ยังเปิดได้ที่ `phoopify.onrender.com` ลิงก์เก่าจึงไม่เสีย รายละเอียดอยู่ใน `docs/DEPLOYMENT.md`
 
 ---
 
@@ -416,7 +419,8 @@ flowchart LR
 | `DATABASE_URL` | ✅ | ต่อ PostgreSQL |
 | `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | ✅ | ตรวจ login |
 | `CLERK_WEBHOOK_SECRET` | – | ตรวจลายเซ็น Clerk webhook (ถ้าไม่มี webhook จะตอบ 503) |
-| `FRONTEND_URL` | ✅ | ใช้สร้าง success/return URL, ลิงก์ video call และเป้าหมายของ cron |
+| `FRONTEND_URL` | ✅ | URL ของหน้าเว็บ ใช้สร้าง success/return URL, ลิงก์ video call และเป็น origin เดียวที่ CORS อนุญาต |
+| `KEEP_ALIVE_URL` | – | URL ที่ cron ยิง `/health` ถ้าไม่ตั้งจะใช้ `RENDER_EXTERNAL_URL` |
 | `KEEP_ALIVE` | – | `true` = เปิด cron กันหลับ (production เท่านั้น) ค่าเริ่มต้น `false` |
 | `POLAR_ACCESS_TOKEN` | – | สร้าง checkout (ถ้าไม่มี checkout จะตอบ 503) |
 | `POLAR_WEBHOOK_SECRET` | – | ตรวจลายเซ็น Polar webhook |

@@ -115,7 +115,10 @@ flowchart TD
 - **`getToken`** มาจาก `useAuth()` ของ Clerk ส่งไปเฉพาะ endpoint ที่ต้อง login ส่วน endpoint สาธารณะ เช่น `/api/products` ไม่ต้องส่ง
 - **`VITE_API_URL`**
   - ตอน dev: ใส่ URL ของ backend เช่น `http://localhost:3001`
-  - ตอน deploy ด้วย Docker: ตั้งเป็นค่าว่าง แล้ว frontend จะเรียก `/api/...` บนโดเมนเดียวกัน (Express เสิร์ฟทั้งเว็บและ API)
+  - บน Vercel (เว็บจริงตั้งแต่ 9 ธ.ค. 2569): `https://phoopify.onrender.com` API จึงอยู่คนละโดเมนกับหน้าเว็บ และ API ต้องเปิด CORS ให้ `FRONTEND_URL`
+  - ใน Docker image: ตั้งเป็นค่าว่าง แล้ว frontend จะเรียก `/api/...` บนโดเมนเดียวกัน (Express เสิร์ฟทั้งเว็บและ API) สำเนานี้ยังเปิดได้ที่ `phoopify.onrender.com`
+- **`Accept: application/json`** ทุก request ส่ง header นี้ เพราะตอน API บน Render หลับอยู่ request ที่ดูเหมือนการเปิดหน้าเว็บจะได้หน้า HTML "Application loading" ของ Render แทน ส่วน request ที่ขอ JSON จะถูกรอจน server ตื่น
+- **`ServerWakeNotice`** (ใน `Layout`) ถ้ามี query ที่ยังโหลดไม่เสร็จเกิน 4 วินาที จะขึ้นข้อความบอกว่า server กำลังตื่น ใช้เวลาประมาณ 1 นาที
 - เมื่อ API ตอบ error ข้อความใน `data.error` จะกลายเป็น `error.message` แล้ว `useQuery` จะเก็บไว้ใน `error`
 
 ---
@@ -355,7 +358,7 @@ DB เก็บ URL รูปต้นฉบับแค่ 1 อัน แล�
 | ตัวแปร | ใช้ทำอะไร |
 |---|---|
 | `VITE_CLERK_PUBLISHABLE_KEY` | ให้ `ClerkProvider` ต่อกับ Clerk |
-| `VITE_API_URL` | URL ของ backend (ตอน deploy ด้วย Docker ตั้งเป็นค่าว่าง) |
+| `VITE_API_URL` | URL ของ backend (บน Vercel = `https://phoopify.onrender.com`, ใน Docker image ตั้งเป็นค่าว่าง) |
 | `VITE_SENTRY_DSN` | ส่ง error ไป Sentry |
 | `VITE_IMAGEKIT_URL_ENDPOINT` | ใช้เช็คว่า URL รูปเป็นของ ImageKit หรือไม่ (กรณีใช้ custom domain) |
 
