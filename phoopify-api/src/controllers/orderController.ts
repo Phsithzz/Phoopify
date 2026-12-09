@@ -250,7 +250,9 @@ export async function createVideoInvite(req: Request, res: Response, next: NextF
     });
 
     await channel.create();
-    await channel.addMembers([customerSid, staffStreamUserId]);
+    // Staff can be the buyer too (an admin testing their own order). Stream rejects the same
+    // user twice in one addMembers call, so add each person once.
+    await channel.addMembers([...new Set([customerSid, staffStreamUserId])]);
 
     const joinUrl = `${env.FRONTEND_URL.replace(/\/+$/, "")}/orders/${order.id}/call`;
 
