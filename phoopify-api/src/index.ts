@@ -64,7 +64,10 @@ if (fs.existsSync(publicDir)) {
   });
 }
 
-Sentry.setupExpressErrorHandler(app);
+// Every error that reaches the handler below is answered with 500, so report every one.
+// The default only reports errors whose own status is >= 500, which skipped errors from
+// Stream or Polar: they carry the upstream status (often 400) on the error object.
+Sentry.setupExpressErrorHandler(app, { shouldHandleError: () => true });
 app.use(
   (
     _err: unknown,
