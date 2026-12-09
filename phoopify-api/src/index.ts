@@ -32,7 +32,10 @@ app.post("/webhooks/polar", rawJson, (req, res) => {
 });
 
 app.use(express.json());
-app.use(cors());
+// The web app is served from FRONTEND_URL (Vercel), a different origin from this API,
+// so only that origin may call it from a browser. Requests from the copy of the web app
+// this server still serves under public/ are same-origin and need no CORS.
+app.use(cors({ origin: new URL(env.FRONTEND_URL).origin }));
 app.use(clerkMiddleware());
 app.use(sentryClerkUserMiddleware);
 
